@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YJP日程調整アプリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f2f4f8;
+  --white: #fff;
+  --primary: #2563eb;
+  --primary-dk: #1d4ed8;
+  --primary-lt: #eff3ff;
+  --success: #16a34a;
+  --success-lt: #dcfce7;
+  --danger: #dc2626;
+  --danger-lt: #fee2e2;
+  --warn: #d97706;
+  --warn-lt: #fef3c7;
+  --text: #111827;
+  --sub: #6b7280;
+  --border: #e5e7eb;
+  --radius: 12px;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; min-height: 100vh; font-size: 15px; }
+nav { background: var(--primary); height: 56px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(37,99,235,0.25); }
+.nav-title { color: #fff; font-weight: 700; font-size: 1rem; }
+.nav-sub { color: rgba(255,255,255,0.65); font-size: 0.75rem; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 18px 80px; }
+.tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+.tab { flex: 1; padding: 10px 6px; border: none; background: transparent; color: var(--sub); font-family: inherit; font-size: 0.83rem; font-weight: 500; cursor: pointer; border-radius: 7px; transition: all 0.18s; }
+.tab.active { background: var(--primary); color: #fff; }
+.tab:not(.active):hover { background: var(--primary-lt); color: var(--primary); }
+.card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 8px rgba(0,0,0,0.08); }
+.sec { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--sub); margin-bottom: 6px; }
+.req { color: var(--danger); }
+input[type="text"], input[type="email"], input[type="date"], input[type="time"], textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: inherit; font-size: 0.93rem; padding: 10px 12px; outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s; -webkit-appearance: none; appearance: none;
+}
+input:focus, textarea:focus { border-color: var(--primary); background: var(--white); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+textarea { resize: vertical; min-height: 72px; }
+.slot-list { display: flex; flex-direction: column; gap: 10px; }
+.slot-card { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 14px; }
+.slot-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.slot-lbl { font-size: 0.75rem; font-weight: 700; color: var(--primary); }
+.slot-del { border: 1px solid var(--border); border-radius: 6px; background: var(--white); color: var(--sub); font-size: 0.75rem; padding: 3px 10px; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.slot-del:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-lt); }
+.slot-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+.slot-grid .fg { flex: 1; min-width: 120px; }
+.slot-grid label { font-size: 0.73rem; }
+.slot-prev { margin-top: 10px; padding: 8px 10px; background: var(--primary-lt); border-radius: 7px; font-size: 0.82rem; font-weight: 600; color: var(--primary); min-height: 34px; display: flex; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; font-size: 0.85rem; font-weight: 600; transition: all 0.18s; }
+.btn-outline { background: var(--white); border: 1px solid var(--border); color: var(--sub); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-lt); }
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.2); }
+.btn-primary:hover { background: var(--primary-dk); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { filter: brightness(0.93); }
+.btn-sm { padding: 7px 14px; font-size: 0.78rem; border-radius: 7px; }
+.view { display: none; }
+.view.active { display: block; }
+.answer-list { display: flex; flex-direction: column; gap: 8px; }
+.answer-row { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; flex-wrap: wrap; }
+.answer-date { flex: 1; font-size: 0.88rem; font-weight: 500; min-width: 120px; }
+.answer-btns { display: flex; gap: 6px; }
+.ans-btn { padding: 7px 14px; border-radius: 7px; border: 1.5px solid var(--border); background: var(--white); font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.ans-btn.sel-o { border-color: var(--success); background: var(--success-lt); color: var(--success); }
+.ans-btn.sel-t { border-color: var(--warn); background: var(--warn-lt); color: var(--warn); }
+.ans-btn.sel-x { border-color: var(--danger); background: var(--danger-lt); color: var(--danger); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.legend-item { font-size: 0.78rem; color: var(--sub); display: flex; align-items: center; gap: 5px; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+th { padding: 9px 12px; text-align: left; border-bottom: 2px solid var(--border); color: var(--sub); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--bg); white-space: nowrap; }
+td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+.badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+.badge-o { background: var(--success-lt); color: var(--success); }
+.badge-t { background: var(--warn-lt); color: var(--warn); }
+.badge-x { background: var(--danger-lt); color: var(--danger); }
+.badge-e { background: var(--bg); color: var(--sub); }
+.score-card { border: 1px solid var(--border); border-radius: 9px; padding: 12px 16px; margin-bottom: 8px; background: var(--bg); }
+.score-card.best { border-color: var(--primary); background: var(--primary-lt); }
+.score-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+.score-name { font-size: 0.88rem; font-weight: 600; }
+.best-tag { font-size: 0.65rem; font-weight: 700; color: #fff; background: var(--primary); padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
+.score-nums { display: flex; gap: 10px; font-size: 0.78rem; font-weight: 600; }
+.sn-o { color: var(--success); } .sn-t { color: var(--warn); } .sn-x { color: var(--danger); }
+.bar { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.4s; }
+.banner { display: none; background: var(--primary); color: #fff; border-radius: 10px; padding: 12px 18px; margin-bottom: 16px; font-size: 0.88rem; font-weight: 500; }
+.comment-card { background: var(--bg); border-radius: 9px; padding: 12px 14px; margin-bottom: 8px; }
+.comment-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.comment-name { font-weight: 700; color: var(--primary); font-size: 0.83rem; }
+.comment-time { color: var(--sub); font-size: 0.73rem; }
+.comment-body { font-size: 0.85rem; line-height: 1.6; }
+.share-row { display: flex; gap: 10px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.share-url { flex: 1; font-size: 0.8rem; color: var(--sub); background: transparent; border: none; outline: none; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; }
+.chip-blue { background: var(--primary-lt); color: var(--primary); border: 1px solid rgba(37,99,235,0.2); }
+.chip-green { background: var(--success-lt); color: var(--success); border: 1px solid rgba(22,163,74,0.25); }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: var(--white); border-radius: 16px; padding: 32px; width: min(420px, 90vw); box-shadow: 0 20px 50px rgba(0,0,0,0.18); }
+.modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+.modal-desc { color: var(--sub); font-size: 0.83rem; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+.toast { position: fixed; bottom: 24px; right: 20px; background: #1f2937; color: #fff; border-radius: 10px; padding: 11px 18px; font-size: 0.83rem; box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 200; opacity: 0; transform: translateY(12px); transition: all 0.25s ease; pointer-events: none; max-width: 280px; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mt20 { margin-top: 20px; }
+.flex-end { display: flex; justify-content: flex-end; }
+.flex-bet { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+.text-sub { color: var(--sub); font-size: 0.78rem; }
+.empty { text-align: center; padding: 32px; color: var(--sub); font-size: 0.85rem; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-title">YJP日程調整アプリ</div>
+  <div class="nav-sub">スマートな日程調整</div>
+</nav>
+
+<main>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="create">イベント作成</button>
+    <button class="tab" data-tab="respond">回答する</button>
+    <button class="tab" data-tab="results">集計結果</button>
+  </div>
+
+  <!-- CREATE -->
+
+  <div class="view active" id="view-create">
+    <div class="card">
+      <div class="sec">イベント情報</div>
+      <div class="field"><label>イベント名 <span class="req">*</span></label><input type="text" id="ev-title" placeholder="例：チームランチ、定例会議"></div>
+      <div class="field"><label>メモ・説明</label><textarea id="ev-desc" placeholder="場所や持ち物など"></textarea></div>
+      <div class="field"><label>主催者名 <span class="req">*</span></label><input type="text" id="ev-owner" placeholder="あなたの名前"></div>
+    </div>
+
+```
+<div class="card">
+  <div class="sec">候補日時</div>
+  <p class="text-sub" style="margin-bottom:14px;">日付と時間帯を選択してください。終了時間は省略できます。</p>
+  <div class="slot-list" id="slot-list"></div>
+  <div class="mt12"><button class="btn btn-outline btn-sm" id="btn-add-slot">+ 候補日を追加</button></div>
+</div>
+
+<div class="card">
+  <div class="sec">通知設定</div>
+  <div class="field">
+    <label>Gmailアドレス（結果受け取り用）</label>
+    <input type="email" id="ev-email" placeholder="yourname@gmail.com">
+    <p class="text-sub mt12">集計後「結果」タブからこのアドレスへ送信できます</p>
+  </div>
+</div>
+
+<div class="flex-end"><button class="btn btn-primary" id="btn-create">イベントを作成する</button></div>
+```
+
+  </div>
+
+  <!-- RESPOND -->
+
+  <div class="view" id="view-respond">
+    <div class="card" id="resp-no-ev"><div class="empty">先に「イベント作成」タブでイベントを作成してください</div></div>
+    <div id="resp-main" style="display:none;">
+      <div class="card">
+        <div class="flex-bet" style="margin-bottom:16px;">
+          <div>
+            <div class="sec">イベント詳細</div>
+            <h2 id="resp-title" style="font-size:1.15rem;font-weight:700;margin-bottom:4px;"></h2>
+            <p id="resp-desc-txt" class="text-sub"></p>
+            <p id="resp-owner-txt" class="text-sub" style="margin-top:3px;"></p>
+          </div>
+          <span id="resp-chip" class="chip chip-blue"></span>
+        </div>
+        <div class="divider"></div>
+        <div class="field"><label>お名前 <span class="req">*</span></label><input type="text" id="resp-name" placeholder="あなたの名前"></div>
+        <div class="mt20">
+          <div class="sec">各日程への回答</div>
+          <div class="legend">
+            <div class="legend-item"><span class="ldot" style="background:var(--success)"></span>参加できる</div>
+            <div class="legend-item"><span class="ldot" style="background:var(--warn)"></span>たぶん参加</div>
+            <div class="legend-item"><span class="ldot" style="background:var(--danger)"></span>参加できない</div>
+          </div>
+          <div class="answer-list" id="answer-list"></div>
+        </div>
+        <div class="field mt20"><label>コメント（任意）</label><textarea id="resp-comment" placeholder="一言どうぞ"></textarea></div>
+        <div class="flex-end mt16"><button class="btn btn-primary" id="btn-submit">回答を送信する</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+
+  <div class="view" id="view-results">
+    <div class="card" id="res-no-ev"><div class="empty">先にイベントを作成してください</div></div>
+    <div id="res-main" style="display:none;">
+      <div class="banner" id="best-banner"><span id="best-text"></span></div>
+      <div class="card">
+        <div class="flex-bet" style="margin-bottom:18px;">
+          <div><div class="sec">集計結果</div><h2 id="res-title" style="font-size:1.1rem;font-weight:700;"></h2></div>
+          <span id="res-chip" class="chip chip-green"></span>
+        </div>
+        <div class="sec">日程別スコア</div>
+        <div id="score-list"></div>
+        <div class="divider"></div>
+        <div class="sec">回答一覧</div>
+        <div class="table-wrap"><table><thead id="tbl-head"></thead><tbody id="tbl-body"></tbody></table>
+        <div class="empty" id="tbl-empty" style="display:none;">まだ回答がありません</div></div>
+      </div>
+      <div class="card">
+        <div class="sec">コメント</div>
+        <div id="comment-list"></div>
+      </div>
+      <div class="card">
+        <div class="sec">共有・通知</div>
+        <p class="text-sub" style="margin-bottom:10px;">このURLを参加者に共有してください</p>
+        <div class="share-row">
+          <input class="share-url" id="share-url" readonly value="https://yjp-schedule.app/e/sample123">
+          <button class="btn btn-outline btn-sm" id="btn-copy">コピー</button>
+        </div>
+        <div class="flex-end mt16"><button class="btn btn-success" id="btn-open-modal">Gmailで結果を送信</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h2>結果をメールで送信</h2>
+    <p class="modal-desc">集計結果をGmailで送ります。送信先を確認してください。</p>
+    <div class="field"><label>送信先アドレス</label><input type="email" id="modal-email" placeholder="yourname@gmail.com"></div>
+    <div class="field mt12"><label>件名</label><input type="text" id="modal-subject" readonly style="background:var(--bg);color:var(--sub);"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="btn-modal-cancel">キャンセル</button>
+      <button class="btn btn-primary" id="btn-modal-send">送信する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<script>
+var S = { event: null, responses: [], ans: {} };
+var slotId = 0;
+var DAYS = ['日','月','火','水','木','金','土'];
+var toastTimer = null;
+
+function gid(id) { return document.getElementById(id); }
+function val(id) { return gid(id).value.trim(); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  var el = gid('toast');
+  gid('toast-msg').textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2800);
+}
+
+/* ── TABS ── */
+gid('tabs').addEventListener('click', function(e) {
+  var btn = e.target.closest('.tab');
+  if (!btn) return;
+  var t = btn.getAttribute('data-tab');
+  document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  btn.classList.add('active');
+  gid('view-' + t).classList.add('active');
+  if (t === 'respond') buildRespond();
+  if (t === 'results') buildResults();
+});
+
+/* ── ADD SLOT ── */
+gid('btn-add-slot').addEventListener('click', addSlot);
+
+function addSlot() {
+  slotId++;
+  var id = slotId;
+  var div = document.createElement('div');
+  div.className = 'slot-card';
+  div.id = 'slot-' + id;
+
+  var header = document.createElement('div');
+  header.className = 'slot-header';
+
+  var lbl = document.createElement('span');
+  lbl.className = 'slot-lbl';
+  lbl.textContent = '候補日 ' + id;
+
+  var delBtn = document.createElement('button');
+  delBtn.className = 'slot-del';
+  delBtn.textContent = '削除';
+  delBtn.addEventListener('click', function() { removeSlot(id); });
+
+  header.appendChild(lbl);
+  header.appendChild(delBtn);
+
+  var grid = document.createElement('div');
+  grid.className = 'slot-grid';
+
+  function makeField(labelText, inputId, type) {
+    var wrap = document.createElement('div');
+    wrap.className = 'fg';
+    var lb = document.createElement('label');
+    lb.textContent = labelText;
+    var inp = document.createElement('input');
+    inp.type = type;
+    inp.id = inputId;
+    inp.addEventListener('change', function() { updatePreview(id); });
+    wrap.appendChild(lb);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  grid.appendChild(makeField('日付', 'sd-' + id, 'date'));
+  grid.appendChild(makeField('開始時間', 'st-' + id, 'time'));
+  grid.appendChild(makeField('終了時間（任意）', 'et-' + id, 'time'));
+
+  var prev = document.createElement('div');
+  prev.className = 'slot-prev';
+  prev.id = 'sp-' + id;
+  prev.textContent = '日付を選ぶと確認できます';
+
+  div.appendChild(header);
+  div.appendChild(grid);
+  div.appendChild(prev);
+  gid('slot-list').appendChild(div);
+}
+
+function removeSlot(id) {
+  var all = gid('slot-list').querySelectorAll('.slot-card');
+  if (all.length <= 1) { toast('候補日は1つ以上必要です'); return; }
+  var el = gid('slot-' + id);
+  if (el) el.parentNode.removeChild(el);
+}
+
+function updatePreview(id) {
+  var d = gid('sd-' + id), st = gid('st-' + id), et = gid('et-' + id), sp = gid('sp-' + id);
+  if (!d || !d.value) { sp.textContent = '日付を選ぶと確認できます'; return; }
+  var dt = new Date(d.value + 'T12:00:00');
+  var label = (dt.getMonth()+1) + '月' + dt.getDate() + '日（' + DAYS[dt.getDay()] + '）';
+  if (st && st.value) label += '　' + st.value;
+  if (et && et.value) label += ' 〜 ' + et.value;
+  sp.textContent = label;
+}
+
+function getLabel(id) {
+  var d = gid('sd-' + id), st = gid('st-' + id), et = gid('et-' + id);
+  if (!d || !d.value) return null;
+  var dt = new Date(d.value + 'T12:00:00');
+  var label = (dt.getMonth()+1) + '月' + dt.getDate() + '日（' + DAYS[dt.getDay()] + '）';
+  if (st && st.value) label += '　' + st.value;
+  if (et && et.value) label += ' 〜 ' + et.value;
+  return label;
+}
+
+/* ── CREATE EVENT ── */
+gid('btn-create').addEventListener('click', function() {
+  var title = val('ev-title'), desc = val('ev-desc'), owner = val('ev-owner'), email = val('ev-email');
+  if (!title) { toast('イベント名を入力してください'); return; }
+  if (!owner) { toast('主催者名を入力してください'); return; }
+  var slots = [];
+  gid('slot-list').querySelectorAll('.slot-card').forEach(function(el) {
+    var id = el.id.replace('slot-', '');
+    var lbl = getLabel(id);
+    if (lbl) slots.push(lbl);
+  });
+  if (!slots.length) { toast('候補日を1つ以上設定してください'); return; }
+  S.event = { title: title, desc: desc, owner: owner, email: email, slots: slots };
+  S.responses = [];
+  toast('イベントを作成しました');
+  setTimeout(function() {
+    document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+    document.querySelector('[data-tab="respond"]').classList.add('active');
+    gid('view-respond').classList.add('active');
+    buildRespond();
+  }, 500);
+});
+
+/* ── RESPOND ── */
+function buildRespond() {
+  if (!S.event) {
+    gid('resp-no-ev').style.display = 'block';
+    gid('resp-main').style.display = 'none';
+    return;
+  }
+  gid('resp-no-ev').style.display = 'none';
+  gid('resp-main').style.display = 'block';
+  gid('resp-title').textContent = S.event.title;
+  gid('resp-desc-txt').textContent = S.event.desc;
+  gid('resp-owner-txt').textContent = '主催者：' + S.event.owner;
+  gid('resp-chip').textContent = S.event.slots.length + '候補';
+  S.ans = {};
+
+  var list = gid('answer-list');
+  list.innerHTML = '';
+  S.event.slots.forEach(function(slot, i) {
+    var row = document.createElement('div');
+    row.className = 'answer-row';
+
+    var dateEl = document.createElement('div');
+    dateEl.className = 'answer-date';
+    dateEl.textContent = slot;
+
+    var btns = document.createElement('div');
+    btns.className = 'answer-btns';
+
+    [['o','参加'],['t','たぶん'],['x','不参加']].forEach(function(pair) {
+      var k = pair[0], label = pair[1];
+      var b = document.createElement('button');
+      b.className = 'ans-btn';
+      b.id = 'b-' + k + '-' + i;
+      b.textContent = label;
+      b.addEventListener('click', function() { pickAns(i, k); });
+      btns.appendChild(b);
+    });
+
+    row.appendChild(dateEl);
+    row.appendChild(btns);
+    list.appendChild(row);
+  });
+}
+
+function pickAns(i, v) {
+  S.ans[i] = v;
+  ['o','t','x'].forEach(function(k) {
+    var b = gid('b-' + k + '-' + i);
+    if (b) b.className = 'ans-btn' + (k === v ? ' sel-' + k : '');
+  });
+}
+
+gid('btn-submit').addEventListener('click', function() {
+  if (!S.event) { toast('イベントが未作成です'); return; }
+  var name = val('resp-name');
+  if (!name) { toast('お名前を入力してください'); return; }
+  var answers = [];
+  for (var i = 0; i < S.event.slots.length; i++) {
+    if (!S.ans[i]) { toast((i+1) + '番目の日程に回答してください'); return; }
+    answers.push(S.ans[i]);
+  }
+  var comment = val('resp-comment');
+  var now = new Date();
+  var t = (now.getMonth()+1) + '/' + now.getDate() + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  S.responses.push({ name: name, answers: answers, comment: comment, time: t });
+  gid('resp-name').value = '';
+  gid('resp-comment').value = '';
+  S.ans = {};
+  buildRespond();
+  toast(name + 'さんの回答を受け付けました');
+  setTimeout(function() {
+    document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+    document.querySelector('[data-tab="results"]').classList.add('active');
+    gid('view-results').classList.add('active');
+    buildResults();
+  }, 600);
+});
+
+/* ── RESULTS ── */
+function buildResults() {
+  if (!S.event) {
+    gid('res-no-ev').style.display = 'block';
+    gid('res-main').style.display = 'none';
+    return;
+  }
+  gid('res-no-ev').style.display = 'none';
+  gid('res-main').style.display = 'block';
+  var ev = S.event, rs = S.responses;
+  gid('res-title').textContent = ev.title;
+  gid('res-chip').textContent = rs.length + '人回答';
+
+  var scores = ev.slots.map(function(slot, si) {
+    var o=0,t=0,x=0;
+    rs.forEach(function(r) {
+      if (r.answers[si]==='o') o++;
+      else if (r.answers[si]==='t') t++;
+      else if (r.answers[si]==='x') x++;
+    });
+    return { slot:slot, o:o, t:t, x:x, score: o*2+t };
+  });
+  var maxS = 1;
+  scores.forEach(function(s) { if (s.score > maxS) maxS = s.score; });
+  var bestI = 0;
+  scores.forEach(function(s, i) { if (s.score > scores[bestI].score) bestI = i; });
+
+  var banner = gid('best-banner');
+  if (rs.length > 0) {
+    banner.style.display = 'block';
+    gid('best-text').innerHTML = 'おすすめ日程：<strong>' + esc(scores[bestI].slot) + '</strong>　（参加 ' + scores[bestI].o + '　たぶん ' + scores[bestI].t + '　不参加 ' + scores[bestI].x + '）';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  var sl = gid('score-list');
+  sl.innerHTML = '';
+  scores.forEach(function(s, i) {
+    var pct = Math.round(s.score / maxS * 100);
+    var best = (i === bestI && rs.length > 0);
+    var card = document.createElement('div');
+    card.className = 'score-card' + (best ? ' best' : '');
+    card.innerHTML =
+      '<div class="score-top">' +
+        '<span class="score-name">' + esc(s.slot) + (best ? '<span class="best-tag">Best</span>' : '') + '</span>' +
+        '<span class="score-nums"><span class="sn-o">参加 ' + s.o + '</span><span class="sn-t">たぶん ' + s.t + '</span><span class="sn-x">不参加 ' + s.x + '</span></span>' +
+      '</div>' +
+      '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+    sl.appendChild(card);
+  });
+
+  var thead = gid('tbl-head'), tbody = gid('tbl-body'), empty = gid('tbl-empty');
+  if (!rs.length) {
+    empty.style.display = 'block'; thead.innerHTML = ''; tbody.innerHTML = '';
+  } else {
+    empty.style.display = 'none';
+    thead.innerHTML = '<tr><th>名前</th>' + ev.slots.map(function(s) { return '<th>' + esc(s) + '</th>'; }).join('') + '<th>回答日時</th></tr>';
+    var cl = { o:'badge-o', t:'badge-t', x:'badge-x' }, sym = { o:'参加', t:'たぶん', x:'不参加' };
+    tbody.innerHTML = rs.map(function(r) {
+      return '<tr><td><strong>' + esc(r.name) + '</strong></td>' +
+        r.answers.map(function(a) { return '<td><span class="badge ' + (a ? cl[a] : 'badge-e') + '">' + (a ? sym[a] : '—') + '</span></td>'; }).join('') +
+        '<td class="text-sub">' + r.time + '</td></tr>';
+    }).join('');
+  }
+
+  var wc = rs.filter(function(r) { return r.comment; });
+  gid('comment-list').innerHTML = wc.length
+    ? wc.map(function(r) {
+        return '<div class="comment-card"><div class="comment-meta"><span class="comment-name">' + esc(r.name) + '</span><span class="comment-time">' + r.time + '</span></div><div class="comment-body">' + esc(r.comment) + '</div></div>';
+      }).join('')
+    : '<div class="empty">コメントはありません</div>';
+}
+
+/* ── COPY ── */
+gid('btn-copy').addEventListener('click', function() {
+  var el = gid('share-url');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(el.value).then(function() { toast('URLをコピーしました'); }).catch(function() { toast('コピーできませんでした'); });
+  } else {
+    toast('URLをコピーしてください');
+  }
+});
+
+/* ── MODAL ── */
+gid('btn-open-modal').addEventListener('click', function() {
+  if (!S.event) { toast('イベントが未作成です'); return; }
+  gid('modal-email').value = S.event.email || '';
+  gid('modal-subject').value = '【YJP日程調整】' + S.event.title + ' 集計結果';
+  gid('modal').classList.add('open');
+});
+gid('btn-modal-cancel').addEventListener('click', function() { gid('modal').classList.remove('open'); });
+gid('modal').addEventListener('click', function(e) { if (e.target === gid('modal')) gid('modal').classList.remove('open'); });
+
+gid('btn-modal-send').addEventListener('click', function() {
+  var email = val('modal-email');
+  if (!email) { toast('メールアドレスを入力してください'); return; }
+  var ev = S.event, rs = S.responses;
+  var body = '【' + ev.title + '】集計結果\n回答者数：' + rs.length + '人\n\n';
+  ev.slots.forEach(function(s, si) {
+    var o = rs.filter(function(r) { return r.answers[si]==='o'; }).length;
+    var t = rs.filter(function(r) { return r.answers[si]==='t'; }).length;
+    var x = rs.filter(function(r) { return r.answers[si]==='x'; }).length;
+    body += s + '：参加' + o + ' たぶん' + t + ' 不参加' + x + '\n';
+  });
+  body += '\n--- 回答一覧 ---\n';
+  rs.forEach(function(r) {
+    body += '\n' + r.name + '：' + r.answers.map(function(a, i) { return ev.slots[i] + '(' + (a||'—') + ')'; }).join('、');
+    if (r.comment) body += '\n  コメント：' + r.comment;
+  });
+  body += '\n\n── YJP日程調整アプリ';
+  var subj = gid('modal-subject').value;
+  window.open('mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body));
+  gid('modal').classList.remove('open');
+  toast('Gmailが開きました');
+});
+
+/* ── INIT ── */
+addSlot();
+addSlot();
+</script>
+
+</body>
+</html>
